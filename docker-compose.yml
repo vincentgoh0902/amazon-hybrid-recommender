@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  # Service 1: The Brain (FastAPI Backend)
+  backend:
+    build: .
+    container_name: recommender_backend
+    # Explicitly run uvicorn on 0.0.0.0 so Docker can map the port
+    command: python -m uvicorn src.app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount the source code so you can edit locally and see changes instantly
+      - ./src:/app/src
+      - ./models:/app/models
+      - ./data:/app/data
+
+  # Service 2: The Face (Streamlit Frontend)
+  frontend:
+    build: .
+    container_name: recommender_frontend
+    # Explicitly run Streamlit on 0.0.0.0
+    command: streamlit run src/dashboard.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    environment:
+      # This tells the Frontend to talk to the "backend" container internally
+      - API_URL=http://backend:8000
+    depends_on:
+      - backend
+    volumes:
+      # Mount source code for live editing
+      - ./src:/app/src
